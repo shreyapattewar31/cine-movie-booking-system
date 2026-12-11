@@ -1,0 +1,83 @@
+import mongoose from 'mongoose';
+
+const movieSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: [true, 'Title is required'],
+      trim: true,
+      maxlength: 120,
+    },
+    genre: {
+      type: String,
+      required: [true, 'Genre is required'],
+      trim: true,
+      maxlength: 60,
+    },
+    duration: {
+      type: Number,
+      required: [true, 'Duration (minutes) is required'],
+      min: [1, 'Duration must be at least 1 minute'],
+      max: [600, 'Duration seems too long'],
+    },
+    language: {
+      type: String,
+      required: [true, 'Language is required'],
+      trim: true,
+      maxlength: 40,
+    },
+    description: {
+      type: String,
+      required: [true, 'Description is required'],
+      trim: true,
+      maxlength: 2000,
+    },
+    posterUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    ratings: [
+      {
+        user: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'User',
+          required: true,
+        },
+        score: {
+          type: Number,
+          required: true,
+          min: 1,
+          max: 10,
+        },
+        updatedAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
+  },
+  { timestamps: true }
+);
+
+export const formatMovie = (movieDoc, userId = null) => {
+  const obj = typeof movieDoc.toObject === 'function' ? movieDoc.toObject() : { ...movieDoc };
+  const ratings = Array.isArray(obj.ratings) ? obj.ratings : [];
+  const ratingCount = ratings.length;
+  const averageRating = ratingCount
+    ? Math.round((ratings.reduce((sum, r) => sum + r.score, 0) / ratingCount) * 10) / 10
+    : null;
+  const userEntry = userId
+    ? ratings.find((r) => String(r.user) === String(userId))
+    : null;
+
+  delete obj.ratings;
+  return {
+    ...obj,
+    averageRating,
+    ratingCount,
+    userRating: userEntry ? userEntry.score : null,
+  };
+};
+
+export default mongoose.model('Movie', movieSchema);
